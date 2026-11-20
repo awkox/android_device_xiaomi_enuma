@@ -57,6 +57,10 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     DSPVolumeSynchronizer
 
+# Rootdir
+PRODUCT_PACKAGES += \
+    init.enuma.rc
+
 # RRO Overlays
 PRODUCT_PACKAGES += \
     ApertureOverlayDevice \
@@ -65,6 +69,10 @@ PRODUCT_PACKAGES += \
     SettingsOverlayDevice \
     SettingsProviderOverlayDevice \
     SystemUIOverlayDevice
+
+# Permissions
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/handheld_core_hardware.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/handheld_core_hardware.xml
 
 # Shipping API level
 PRODUCT_SHIPPING_API_LEVEL := 30
