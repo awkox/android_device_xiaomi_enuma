@@ -71,7 +71,7 @@ namespace_imports = [
 ]
 
 module = ExtractUtilsModule(
-    'alioth',
+    'enuma',
     'xiaomi',
     blob_fixups=blob_fixups,
     lib_fixups=lib_fixups,
