@@ -53,6 +53,10 @@ $(call soong_config_set_bool, xiaomi_enuma_peripherals, stylus_use_old_driver, t
 PRODUCT_PACKAGES += \
     stylus-bridge
 
+# DSP Volume Synchronizer (syncs Android volume to Xiaomi DSP/Dolby)
+PRODUCT_PACKAGES += \
+    DSPVolumeSynchronizer
+
 # RRO Overlays
 PRODUCT_PACKAGES += \
     ApertureOverlayDevice \
