@@ -61,7 +61,6 @@ public final class SettingsUtils {
                 .edit().putBoolean(prefKey, enabled).commit();
 
         checkService(context, prefKey);
-        notifySettingChange(context, prefKey);
     }
 
     private static void checkService(Context context, String key) {
