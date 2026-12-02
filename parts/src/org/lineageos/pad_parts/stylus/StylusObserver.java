@@ -87,6 +87,11 @@ public class StylusObserver extends UEventObserver implements InputManager.Input
         super.startObserving("POWER_SUPPLY_PEN_MAC");
 
         mInputManager.registerInputDeviceListener(this, null);
+        // Initialize the state for devices already connected.
+        mConnected = StylusUtils.getStylusVersion() != -1;
+        if (mConnected && DEBUG) {
+            Log.d(TAG, "stylus already connected");
+        }
     }
 
     public void stopListening() {
