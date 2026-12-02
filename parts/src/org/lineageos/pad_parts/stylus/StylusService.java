@@ -28,9 +28,7 @@ public class StylusService extends Service implements StylusObserver.StylusListe
         mObserver = new StylusObserver(this, this);
         mObserver.startListening();
 
-        if (StylusUtils.getStylusVersion() != -1) {
-            StylusUtils.enableStylus(true);
-        }
+        StylusUtils.applyStylusEnableState(this);
     }
 
     @Override
@@ -57,7 +55,8 @@ public class StylusService extends Service implements StylusObserver.StylusListe
         if (DEBUG) Log.d(TAG, String.format("onStylusConnected %b %d", connected, version));
         if (!connected) mCurrentMac = null;
 
-        StylusUtils.enableStylus(connected);
+        // Compatible stylus support keeps the pen enabled even while disconnected.
+        StylusUtils.applyStylusEnableState(this, connected);
 
         if (mCurrentMac != null) {
             if (DEBUG) Log.d(TAG, "updateBluetoothDeviceInfo");

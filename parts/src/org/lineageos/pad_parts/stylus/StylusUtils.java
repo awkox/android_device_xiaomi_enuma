@@ -52,6 +52,29 @@ public class StylusUtils {
         }
     }
 
+    /**
+     * Scan for a connected stylus, evaluate the enable state, and write it to the HAL.
+     */
+    public static void applyStylusEnableState(Context context) {
+        applyStylusEnableState(context, getStylusVersion() != -1);
+    }
+
+    /**
+     * Evaluate the enable state from the setting and the connection, and write it to the HAL.
+     *
+     * @param stylusConnected whether the Xiaomi Stylus is connected right now
+     */
+    static void applyStylusEnableState(Context context, boolean stylusConnected) {
+        final boolean compatible = SettingsUtils.isSettingEnabled(
+                context, SettingsUtils.COMPATIBLE_STYLUS_ENABLE);
+        if (DEBUG) {
+            Log.d(TAG, String.format("applyStylusEnableState: compatible=%b, connected=%b",
+                    compatible, stylusConnected));
+        }
+
+        enableStylus(compatible || stylusConnected);
+    }
+
     protected static boolean enableStylus(boolean enable) {
         boolean result = false;
         try {
