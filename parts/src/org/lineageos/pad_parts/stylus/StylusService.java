@@ -67,7 +67,7 @@ public class StylusService extends Service implements StylusObserver.StylusListe
     @Override
     public void onVisibilityChanged(boolean visibility, String mac) {
         if (DEBUG) Log.d(TAG, String.format("onVisibilityChanged %b %s", visibility, mac));
-        if (visibility) mCurrentMac = mac;
+        mCurrentMac = visibility ? mac : null;
 
         Intent receiverIntent = new Intent(StylusReceiver.INTENT_ACTION_STYLUS_VISIBILITY_CHANGED)
                 .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT)
