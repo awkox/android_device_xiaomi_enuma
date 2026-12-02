@@ -52,31 +52,42 @@ public final class SettingsUtils {
                 .getBoolean(prefKey, false);
     }
 
-    public static void setSettingEnabled(Context context, String prefKey, boolean enabled) {
+    public static boolean setSettingEnabled(Context context, String prefKey, boolean enabled) {
         if (DEBUG) Log.d(TAG, "setSettingEnabled: " + prefKey + " enabled: " + enabled);
         if (context == null || !isValidSwitchKey(prefKey)) {
-            return;
+            return false;
         }
 
+        final boolean previous = isSettingEnabled(context, prefKey);
         PreferenceManager.getDefaultSharedPreferences(context)
                 .edit().putBoolean(prefKey, enabled).commit();
 
-        checkService(context, prefKey);
+        if (checkService(context, prefKey)) {
+            return true;
+        }
+
+        // Restore the previous value if the update fails.
+        Log.w(TAG, "checkService failed for " + prefKey + ", reverting to " + previous);
+        PreferenceManager.getDefaultSharedPreferences(context)
+                .edit().putBoolean(prefKey, previous).commit();
+        return false;
     }
 
-    private static void checkService(Context context, String key) {
+    /** @return whether the setting was applied */
+    private static boolean checkService(Context context, String key) {
         if (DEBUG) Log.d(TAG, "checkService: " + key);
         if (context == null || !isValidSwitchKey(key)) {
-            return;
+            return false;
         }
 
         switch (key) {
             case KEYBOARD_ENABLE:
                 KeyboardUtils.checkKeyboardService(context);
-                break;
+                return true;
             case COMPATIBLE_STYLUS_ENABLE:
-                StylusUtils.applyStylusEnableState(context);
-                break;
+                return StylusUtils.applyStylusEnableState(context);
+            default:
+                return false;
         }
     }
 

@@ -11,6 +11,7 @@
     <string name="stylus_name">Xiaomi Stylus</string>
     <string name="stylus_detect_notification">Do you want to pair?</string>
     <string name="stylus_enable_compatible_stylus_title">Enable Compatible Stylus Support</string>
+    <string name="stylus_enable_compatible_stylus_error">Could not apply the stylus setting. Try again.</string>
 
     <!-- Xiaomi Keyboard -->
     <string name="keyboard_title">Xiaomi Keyboard</string>

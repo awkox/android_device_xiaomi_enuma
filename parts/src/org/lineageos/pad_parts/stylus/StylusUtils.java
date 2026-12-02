@@ -48,16 +48,19 @@ public class StylusUtils {
 
     /** Starts the stylus service and applies the current setting. */
     public static void checkStylusService(Context context) {
+        // Do not roll back the setting if the HAL is unavailable during boot.
         applyStylusEnableState(context);
         startService(context);
     }
 
     /**
      * Scan for a connected stylus, evaluate the enable state, and write it to the HAL.
+     *
+     * @return whether the HAL accepted the value
      */
-    public static void applyStylusEnableState(Context context) {
+    public static boolean applyStylusEnableState(Context context) {
         synchronized (sEnableStateLock) {
-            applyStylusEnableStateLocked(context, getStylusVersion() != -1);
+            return applyStylusEnableStateLocked(context, getStylusVersion() != -1);
         }
     }
 
@@ -65,15 +68,16 @@ public class StylusUtils {
      * Evaluate the enable state from the setting and the connection, and write it to the HAL.
      *
      * @param stylusConnected whether the Xiaomi Stylus is connected right now
+     * @return whether the HAL accepted the value
      */
-    static void applyStylusEnableState(Context context, boolean stylusConnected) {
+    static boolean applyStylusEnableState(Context context, boolean stylusConnected) {
         synchronized (sEnableStateLock) {
-            applyStylusEnableStateLocked(context, stylusConnected);
+            return applyStylusEnableStateLocked(context, stylusConnected);
         }
     }
 
     /** Must be called while holding {@link #sEnableStateLock}. */
-    private static void applyStylusEnableStateLocked(Context context, boolean stylusConnected) {
+    private static boolean applyStylusEnableStateLocked(Context context, boolean stylusConnected) {
         final boolean compatible = SettingsUtils.isSettingEnabled(
                 context, SettingsUtils.COMPATIBLE_STYLUS_ENABLE);
         if (DEBUG) {
@@ -81,7 +85,7 @@ public class StylusUtils {
                     compatible, stylusConnected));
         }
 
-        enableStylus(compatible || stylusConnected);
+        return enableStylus(compatible || stylusConnected);
     }
 
     protected static boolean enableStylus(boolean enable) {
@@ -90,10 +94,14 @@ public class StylusUtils {
             IPeripherals peripherals = IPeripherals.getService();
             result = peripherals.setStylusEnable(enable);
         } catch (Exception e) {
-            if (DEBUG) Log.e(TAG, e.toString());
+            Log.e(TAG, "setStylusEnable " + enable + " failed", e);
+            return false;
         }
 
-        if (DEBUG) Log.d(TAG, String.format("setStylueEnable flag: %b, result: %b", enable, result));
+        if (DEBUG) Log.d(TAG, String.format("setStylusEnable flag: %b, result: %b", enable, result));
+        if (!result) {
+            Log.w(TAG, String.format("setStylusEnable flag: %b was not applied", enable));
+        }
         return result;
     }
 

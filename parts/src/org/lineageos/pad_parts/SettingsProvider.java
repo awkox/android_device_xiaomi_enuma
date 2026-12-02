@@ -117,14 +117,13 @@ public class SettingsProvider extends EntriesProvider {
 
         @Override
         public boolean onSwitchCheckedChanged(boolean checked) {
-            SettingsUtils.setSettingEnabled(
+            return SettingsUtils.setSettingEnabled(
                     getContext(), SettingsUtils.COMPATIBLE_STYLUS_ENABLE, checked);
-            return true;
         }
 
         @Override
         public String getSwitchErrorMessage(boolean attemptedChecked) {
-            return null;
+            return getContext().getString(R.string.stylus_enable_compatible_stylus_error);
         }
 
         @Override
