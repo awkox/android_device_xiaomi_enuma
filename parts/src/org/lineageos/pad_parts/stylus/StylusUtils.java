@@ -108,9 +108,13 @@ public class StylusUtils {
     protected static int getStylusVersion() {
         for (int id : InputDevice.getDeviceIds()) {
             InputDevice device = InputDevice.getDevice(id);
+            if (device == null) {
+                continue;
+            }
 
-            if (getStylusVersion(device) != -1) {
-                return getStylusVersion(device);
+            final int version = getStylusVersion(device);
+            if (version != -1) {
+                return version;
             }
         }
 

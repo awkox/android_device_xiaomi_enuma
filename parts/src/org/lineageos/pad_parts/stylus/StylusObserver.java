@@ -53,7 +53,11 @@ public class StylusObserver extends UEventObserver implements InputManager.Input
         if (mConnected) {
             return;
         }
-        int stylus = StylusUtils.getStylusVersion(InputDevice.getDevice(deviceId));
+        final InputDevice device = InputDevice.getDevice(deviceId);
+        if (device == null) {
+            return;
+        }
+        final int stylus = StylusUtils.getStylusVersion(device);
         if (stylus == -1) {
             return;
         }
