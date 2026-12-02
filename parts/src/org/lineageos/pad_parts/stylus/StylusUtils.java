@@ -38,6 +38,9 @@ public class StylusUtils {
 
     private static final String SLICE_SETTINGS_URI = "content://org.lineageos.pad_parts.stylus/settings/";
 
+    // Synchronizes stylus state evaluation and HAL updates.
+    private static final Object sEnableStateLock = new Object();
+
     public static void startService(Context context) {
         if (DEBUG) Log.d(TAG, "Starting service");
         context.startServiceAsUser(new Intent(context, StylusService.class), UserHandle.CURRENT);
@@ -53,7 +56,9 @@ public class StylusUtils {
      * Scan for a connected stylus, evaluate the enable state, and write it to the HAL.
      */
     public static void applyStylusEnableState(Context context) {
-        applyStylusEnableState(context, getStylusVersion() != -1);
+        synchronized (sEnableStateLock) {
+            applyStylusEnableStateLocked(context, getStylusVersion() != -1);
+        }
     }
 
     /**
@@ -62,6 +67,13 @@ public class StylusUtils {
      * @param stylusConnected whether the Xiaomi Stylus is connected right now
      */
     static void applyStylusEnableState(Context context, boolean stylusConnected) {
+        synchronized (sEnableStateLock) {
+            applyStylusEnableStateLocked(context, stylusConnected);
+        }
+    }
+
+    /** Must be called while holding {@link #sEnableStateLock}. */
+    private static void applyStylusEnableStateLocked(Context context, boolean stylusConnected) {
         final boolean compatible = SettingsUtils.isSettingEnabled(
                 context, SettingsUtils.COMPATIBLE_STYLUS_ENABLE);
         if (DEBUG) {
