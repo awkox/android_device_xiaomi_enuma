@@ -27,7 +27,7 @@ public class StylusObserver extends UEventObserver implements InputManager.Input
     private final InputManager mInputManager;
     private final StylusListener mListener;
 
-    private int mConnectedDevice = -1;
+    private boolean mConnected = false;
     private String mCurrentMac = null;
 
     public StylusObserver(Context context, StylusListener listener) {
@@ -50,7 +50,7 @@ public class StylusObserver extends UEventObserver implements InputManager.Input
 
     @Override
     public void onInputDeviceAdded(int deviceId) {
-        if (mConnectedDevice != -1) {
+        if (mConnected) {
             return;
         }
         int stylus = StylusUtils.getStylusVersion(InputDevice.getDevice(deviceId));
@@ -59,18 +59,22 @@ public class StylusObserver extends UEventObserver implements InputManager.Input
         }
         if (DEBUG) Log.d(TAG, "stylus connected");
 
-        mConnectedDevice = deviceId;
+        mConnected = true;
         mListener.onStylusConnected(true, stylus);
     }
 
     @Override
     public void onInputDeviceRemoved(int deviceId) {
-        if (mConnectedDevice != deviceId) {
+        if (!mConnected) {
+            return;
+        }
+        // Re-scan to account for other connected styluses.
+        if (StylusUtils.getStylusVersion() != -1) {
             return;
         }
         if (DEBUG) Log.d(TAG, "stylus disconnected");
 
-        mConnectedDevice = -1;
+        mConnected = false;
         mListener.onStylusConnected(false, -1);
     }
 
