@@ -43,13 +43,10 @@ public class StylusUtils {
         context.startServiceAsUser(new Intent(context, StylusService.class), UserHandle.CURRENT);
     }
 
+    /** Starts the stylus service and applies the current setting. */
     public static void checkStylusService(Context context) {
-        if (SettingsUtils.isSettingEnabled(context, SettingsUtils.COMPATIBLE_STYLUS_ENABLE)) {
-            if (DEBUG) Log.d(TAG, "Compatible stylus support enabled");
-            enableStylus(true);
-        } else {
-            startService(context);
-        }
+        applyStylusEnableState(context);
+        startService(context);
     }
 
     /**
