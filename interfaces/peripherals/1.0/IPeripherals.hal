@@ -8,6 +8,7 @@ package vendor.xiaomi_enuma.peripherals@1.0;
 interface IPeripherals {
     isStylusEnabled() generates (bool enabled);
     setStylusEnable(bool enable) generates (bool success);
+    setStylusCompatible(bool compatible) generates (bool success);
 
     isKeyboardEnabled() generates (bool enabled);
     setKeyboardEnable(bool enable) generates (bool success);

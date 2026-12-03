@@ -7,6 +7,10 @@
 
 #include <vendor/xiaomi_enuma/peripherals/1.0/IPeripherals.h>
 
+#include <atomic>
+#include <mutex>
+#include <thread>
+
 namespace vendor {
 namespace xiaomi_enuma {
 namespace peripherals {
@@ -35,15 +39,30 @@ using ::android::hardware::Void;
 
 class Peripherals : public IPeripherals {
 public:
-    Peripherals() : mStylusEnabled(false), mKeyboardEnabled(false) {}
+    Peripherals();
+    ~Peripherals();
 
     Return<bool> isStylusEnabled() override;
     Return<bool> setStylusEnable(bool enable) override;
+    Return<bool> setStylusCompatible(bool compatible) override;
     Return<bool> isKeyboardEnabled() override;
     Return<bool> setKeyboardEnable(bool enable) override;
     Return<bool> isKeyboardConnected() override;
 
 private:
+    // Monitor stylus connection changes and update the driver state.
+    void stylusScanLoop();
+    bool scanStylusConnected(bool* connected);
+    void rescanStylusConnectedLocked();
+    bool applyStylusStateLocked();
+
+    std::mutex mStylusLock;
+    std::atomic<bool> mStopping{false};
+    bool mStylusCompatible = false;
+    bool mStylusConnected = false;
+    bool mStylusCompatibleKnown = false;
+    std::thread mStylusScanThread;
+
     bool mStylusEnabled;
     bool mKeyboardEnabled;
 };

@@ -14,4 +14,4 @@ on boot
 service vendor.enuma-peripherals-hal-1-0 /vendor/bin/hw/vendor.xiaomi_enuma.peripherals@1.0-service.default
     class main
     user system
-    group system
+    group system input
