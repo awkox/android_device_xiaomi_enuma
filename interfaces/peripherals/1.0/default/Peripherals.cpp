@@ -23,7 +23,7 @@ namespace peripherals {
 namespace V1_0 {
 namespace implementation {
 
-Peripherals::Peripherals() : mStylusEnabled(false), mKeyboardEnabled(false) {
+Peripherals::Peripherals() : mKeyboardEnabled(false) {
     mStylusScanThread = std::thread([this]() { stylusScanLoop(); });
 }
 
@@ -32,36 +32,6 @@ Peripherals::~Peripherals() {
     if (mStylusScanThread.joinable()) {
         mStylusScanThread.join();
     }
-}
-
-Return<bool> Peripherals::isStylusEnabled() {
-    LOG(INFO) << "isStylusEnabled " << mStylusEnabled;
-
-    return mStylusEnabled;
-}
-
-Return<bool> Peripherals::setStylusEnable(bool enable) {
-    // No short-circuit on mStylusEnabled: the cache starts false and says
-    // nothing about the hardware after this service restarts, so a request
-    // has to be written through every time.
-    int fd = open(TOUCH_DEV_PATH, O_RDWR);
-    if (fd < 0) {
-        LOG(ERROR) << "Failed to open " << TOUCH_DEV_PATH;
-        return false;
-    }
-
-    int flag = enable ? FLAG_STYLUS_ENABLE : FLAG_STYLUS_DISABLE;
-    int arg[2] = {TOUCH_STYLUS_MODE, flag};
-    if (ioctl(fd, TOUCH_IOC_SETMODE, &arg) < 0) {
-        LOG(ERROR) << "Failed to set stylus mode.";
-        close(fd);
-        return false;
-    }
-    close(fd);
-
-    LOG(INFO) << "Stylus changed " << enable;
-    mStylusEnabled = enable;
-    return true;
 }
 
 Return<bool> Peripherals::setStylusCompatible(bool compatible) {
@@ -244,7 +214,7 @@ Return<bool> Peripherals::isKeyboardEnabled() {
 }
 
 Return<bool> Peripherals::setKeyboardEnable(bool enable) {
-    // Same as setStylusEnable: the cache cannot vouch for the hardware.
+    // The cache cannot vouch for the hardware after a service restart.
     std::ofstream file(KEYBOARD_STATUS_PATH);
     if (!file.is_open()) {
         LOG(ERROR) << "Failed to open " << KEYBOARD_STATUS_PATH;

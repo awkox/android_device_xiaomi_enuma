@@ -42,8 +42,6 @@ public:
     Peripherals();
     ~Peripherals();
 
-    Return<bool> isStylusEnabled() override;
-    Return<bool> setStylusEnable(bool enable) override;
     Return<bool> setStylusCompatible(bool compatible) override;
     Return<bool> isKeyboardEnabled() override;
     Return<bool> setKeyboardEnable(bool enable) override;
@@ -63,7 +61,6 @@ private:
     bool mStylusCompatibleKnown = false;
     std::thread mStylusScanThread;
 
-    bool mStylusEnabled;
     bool mKeyboardEnabled;
 };
 
