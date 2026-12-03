@@ -38,71 +38,40 @@ public class StylusUtils {
 
     private static final String SLICE_SETTINGS_URI = "content://org.lineageos.pad_parts.stylus/settings/";
 
-    // Synchronizes stylus state evaluation and HAL updates.
-    private static final Object sEnableStateLock = new Object();
-
     public static void startService(Context context) {
         if (DEBUG) Log.d(TAG, "Starting service");
         context.startServiceAsUser(new Intent(context, StylusService.class), UserHandle.CURRENT);
     }
 
-    /** Starts the stylus service and applies the current setting. */
+    /** Starts the stylus service and sends the current setting to the HAL. */
     public static void checkStylusService(Context context) {
         // Do not roll back the setting if the HAL is unavailable during boot.
-        applyStylusEnableState(context);
+        pushStylusCompatible(context);
         startService(context);
     }
 
     /**
-     * Scan for a connected stylus, evaluate the enable state, and write it to the HAL.
+     * Send the stylus compatibility setting to the HAL.
      *
-     * @return whether the HAL accepted the value
+     * @return whether the setting was applied successfully
      */
-    public static boolean applyStylusEnableState(Context context) {
-        synchronized (sEnableStateLock) {
-            return applyStylusEnableStateLocked(context, getStylusVersion() != -1);
-        }
-    }
-
-    /**
-     * Evaluate the enable state from the setting and the connection, and write it to the HAL.
-     *
-     * @param stylusConnected whether the Xiaomi Stylus is connected right now
-     * @return whether the HAL accepted the value
-     */
-    static boolean applyStylusEnableState(Context context, boolean stylusConnected) {
-        synchronized (sEnableStateLock) {
-            return applyStylusEnableStateLocked(context, stylusConnected);
-        }
-    }
-
-    /** Must be called while holding {@link #sEnableStateLock}. */
-    private static boolean applyStylusEnableStateLocked(Context context, boolean stylusConnected) {
+    public static boolean pushStylusCompatible(Context context) {
         final boolean compatible = SettingsUtils.isSettingEnabled(
                 context, SettingsUtils.COMPATIBLE_STYLUS_ENABLE);
-        if (DEBUG) {
-            Log.d(TAG, String.format("applyStylusEnableState: compatible=%b, connected=%b",
-                    compatible, stylusConnected));
-        }
+        if (DEBUG) Log.d(TAG, "pushStylusCompatible: compatible=" + compatible);
 
-        return enableStylus(compatible || stylusConnected);
-    }
-
-    protected static boolean enableStylus(boolean enable) {
-        boolean result = false;
         try {
             IPeripherals peripherals = IPeripherals.getService();
-            result = peripherals.setStylusEnable(enable);
+            final boolean result = peripherals.setStylusCompatible(compatible);
+            if (!result) {
+                // The HAL failed to update the driver.
+                Log.w(TAG, "setStylusCompatible " + compatible + " was not applied");
+            }
+            return result;
         } catch (Exception e) {
-            Log.e(TAG, "setStylusEnable " + enable + " failed", e);
+            Log.e(TAG, "setStylusCompatible " + compatible + " failed", e);
             return false;
         }
-
-        if (DEBUG) Log.d(TAG, String.format("setStylusEnable flag: %b, result: %b", enable, result));
-        if (!result) {
-            Log.w(TAG, String.format("setStylusEnable flag: %b was not applied", enable));
-        }
-        return result;
     }
 
     protected static int getStylusVersion() {

@@ -85,7 +85,7 @@ public final class SettingsUtils {
                 KeyboardUtils.checkKeyboardService(context);
                 return true;
             case COMPATIBLE_STYLUS_ENABLE:
-                return StylusUtils.applyStylusEnableState(context);
+                return StylusUtils.pushStylusCompatible(context);
             default:
                 return false;
         }
