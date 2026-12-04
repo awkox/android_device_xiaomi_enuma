@@ -130,80 +130,116 @@ void Peripherals::rescanStylusConnectedLocked() {
     }
 }
 
-void Peripherals::stylusScanLoop() {
+static int createUeventSocket() {
     int fd = socket(AF_NETLINK, SOCK_DGRAM | SOCK_CLOEXEC | SOCK_NONBLOCK,
                     NETLINK_KOBJECT_UEVENT);
     if (fd < 0) {
         LOG(ERROR) << "Failed to open uevent socket: " << strerror(errno);
-    } else {
-        struct sockaddr_nl addr = {};
-        addr.nl_family = AF_NETLINK;
-        addr.nl_groups = 1;  // kobject uevent group
-        if (bind(fd, reinterpret_cast<struct sockaddr*>(&addr),
-                sizeof(addr)) < 0) {
-            LOG(ERROR) << "Failed to bind uevent socket: " << strerror(errno);
-            close(fd);
-            fd = -1;
-        }
+        return -1;
     }
 
-    {
-        std::lock_guard<std::mutex> lock(mStylusLock);
-        rescanStylusConnectedLocked();
-        applyStylusStateLocked();
-    }
-
-    int failures = 0;
-    while (fd >= 0 && !mStopping) {
-        struct pollfd pfd = {fd, POLLIN, 0};
-        int ret = poll(&pfd, 1, 500);
-        if (ret < 0) {
-            if (errno == EINTR) {
-                continue;
-            }
-            // A transient error must not kill the watch for good: give up
-            // only after a run of them.
-            LOG(ERROR) << "uevent poll failed: " << strerror(errno);
-            if (++failures < 5) {
-                continue;
-            }
-            break;
-        }
-        if (ret == 0) {
-            continue;  // periodic wakeup so mStopping is observed
-        }
-
-        char buf[4096];
-        ssize_t len = read(fd, buf, sizeof(buf));
-        if (len < 0) {
-            if (errno == EINTR || errno == EAGAIN) {
-                continue;
-            }
-            LOG(ERROR) << "uevent read failed: " << strerror(errno);
-            if (++failures < 5) {
-                continue;
-            }
-            break;
-        }
-        failures = 0;
-        if (len == 0) {
-            continue;
-        }
-
-        // Input add/remove only; a full rescan of a handful of nodes
-        // is cheaper than parsing uevent payloads.
-        if (std::string(buf, len).find("SUBSYSTEM=input") ==
-                std::string::npos) {
-            continue;
-        }
-
-        std::lock_guard<std::mutex> lock(mStylusLock);
-        rescanStylusConnectedLocked();
-        applyStylusStateLocked();
-    }
-
-    if (fd >= 0) {
+    struct sockaddr_nl addr = {};
+    addr.nl_family = AF_NETLINK;
+    addr.nl_groups = 1;  // kobject uevent group
+    if (bind(fd, reinterpret_cast<struct sockaddr*>(&addr),
+            sizeof(addr)) < 0) {
+        LOG(ERROR) << "Failed to bind uevent socket: " << strerror(errno);
         close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+void Peripherals::stylusScanLoop() {
+    int backoffMs = 1000;
+
+    while (!mStopping) {
+        int fd = createUeventSocket();
+        if (fd < 0) {
+            // Retry socket creation instead of permanently stopping the watcher.
+            interruptibleSleep(backoffMs);
+            backoffMs = backoffMs * 2 > 30000 ? 30000 : backoffMs * 2;
+            continue;
+        }
+
+        {
+            std::lock_guard<std::mutex> lock(mStylusLock);
+            rescanStylusConnectedLocked();
+            applyStylusStateLocked();
+        }
+
+        int failures = 0;
+        bool fatal = false;
+        while (!mStopping) {
+            struct pollfd pfd = {fd, POLLIN, 0};
+            int ret = poll(&pfd, 1, 500);
+            if (ret < 0) {
+                if (errno == EINTR) {
+                    continue;
+                }
+                // A transient error must not kill the watch for good: give up
+                // only after a run of them.
+                LOG(ERROR) << "uevent poll failed: " << strerror(errno);
+                if (++failures < 5) {
+                    continue;
+                }
+                fatal = true;
+                break;
+            }
+            if (ret == 0) {
+                continue;  // periodic wakeup so mStopping is observed
+            }
+
+            char buf[4096];
+            ssize_t len = read(fd, buf, sizeof(buf));
+            if (len < 0) {
+                if (errno == EINTR || errno == EAGAIN) {
+                    continue;
+                }
+                LOG(ERROR) << "uevent read failed: " << strerror(errno);
+                if (++failures < 5) {
+                    continue;
+                }
+                fatal = true;
+                break;
+            }
+            failures = 0;
+            backoffMs = 1000;  // an event proves the watch is healthy again
+            if (len == 0) {
+                continue;
+            }
+
+            // Input add/remove only; a full rescan of a handful of nodes
+            // is cheaper than parsing uevent payloads.
+            if (std::string(buf, len).find("SUBSYSTEM=input") ==
+                    std::string::npos) {
+                continue;
+            }
+
+            std::lock_guard<std::mutex> lock(mStylusLock);
+            rescanStylusConnectedLocked();
+            applyStylusStateLocked();
+        }
+
+        close(fd);
+
+        if (!fatal) {
+            break;  // mStopping
+        }
+
+        // Retry with a delay after repeated errors.
+        interruptibleSleep(backoffMs);
+        backoffMs = backoffMs * 2 > 30000 ? 30000 : backoffMs * 2;
+    }
+}
+
+void Peripherals::interruptibleSleep(int ms) {
+    // Check mStopping periodically while waiting.
+    int elapsed = 0;
+    while (!mStopping && elapsed < ms) {
+        int slice = ms - elapsed > 500 ? 500 : ms - elapsed;
+        poll(nullptr, 0, slice);
+        elapsed += slice;
     }
 }
 

@@ -50,6 +50,7 @@ public:
 private:
     // Monitor stylus connection changes and update the driver state.
     void stylusScanLoop();
+    void interruptibleSleep(int ms);
     bool scanStylusConnected(bool* connected);
     void rescanStylusConnectedLocked();
     bool applyStylusStateLocked();
