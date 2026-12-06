@@ -20,7 +20,7 @@ public class KeyboardUtils {
     private static final String TAG = "KeyboardUtils";
     private static final boolean DEBUG = true;
 
-    protected static final String KEYBOARD_STATUS_PATH = "/sys/devices/platform/soc/soc:xiaomi_keyboard/xiaomi_keyboard_conn_status";
+    private static volatile boolean sConnected = false;
 
     public static void startService(Context context) {
         if (DEBUG) Log.d(TAG, "Starting service");
@@ -54,15 +54,11 @@ public class KeyboardUtils {
     }
 
     public static boolean isKeyboardConnected() {
-        boolean result = false;
-        try {
-            result = IPeripherals.getService().isKeyboardConnected();
-        } catch (Exception e) {
-            if (DEBUG) Log.e(TAG, e.toString());
-        }
+        return sConnected;
+    }
 
-        if (DEBUG) Log.d(TAG, String.format("isKeyboardConnected result: %b", result));
-        return result;
+    protected static void setKeyboardConnected(boolean connected) {
+        sConnected = connected;
     }
 
     protected static void setShowImeWithHardKeyboard(Context context, boolean show) {
