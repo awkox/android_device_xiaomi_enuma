@@ -1,3 +1,5 @@
+type hal_peripherals_hwservice, hwservice_manager_type;
+
 type hal_peripherals_default, domain;
 type hal_peripherals_default_exec, exec_type, vendor_file_type, file_type;
 
@@ -10,9 +12,6 @@ binder_call(hal_peripherals_client, hal_peripherals_server)
 add_hwservice(hal_peripherals_server, hal_peripherals_hwservice)
 allow hal_peripherals_client hal_peripherals_hwservice:hwservice_manager find;
 
-# Allow binder communication with padsettings_app
-binder_call(hal_peripherals, padsettings_app)
-
 # Allow hal_peripherals_default to read and write to touchfeature and keyboard status
 allow hal_peripherals_default touchfeature_device:chr_file rw_file_perms;
 allow hal_peripherals_default sysfs_keyboard_status:file rw_file_perms;
@@ -21,3 +20,6 @@ allow hal_peripherals_default sysfs_keyboard_status:file rw_file_perms;
 allow hal_peripherals_default self:netlink_kobject_uevent_socket { create bind read };
 allow hal_peripherals_default input_device:dir r_dir_perms;
 allow hal_peripherals_default input_device:chr_file r_file_perms;
+
+# Allow padsettings_app to find hal_peripherals_hwservice
+hal_client_domain(padsettings_app, hal_peripherals)

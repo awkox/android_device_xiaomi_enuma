@@ -1,2 +1,0 @@
-# Allow padsettings_app to find hal_peripherals_hwservice
-hal_client_domain(padsettings_app, hal_peripherals)
