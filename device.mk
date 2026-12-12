@@ -6,18 +6,13 @@
 # A/B
 TARGET_IS_VAB := true
 
-# No vibrator motor on enuma
-TARGET_DISABLE_VIBRATOR := true
-
-# Is tablet (false because enuma has cellular modem)
-TARGET_IS_TABLET := false
+# Tablet form factor, but has cellular modem
+TARGET_IS_TABLET := true
+TARGET_SUPPORTS_TELEPHONY := true
+TARGET_SUPPORTS_FINGERPRINT := true
 
 # Inherit from sm8250-common
 $(call inherit-product, device/xiaomi/sm8250-common/kona.mk)
-
-# No vibrator motor on enuma
-PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/unavailable-features.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/unavailable-features.xml
 
 # AAPT
 PRODUCT_AAPT_CONFIG := normal
