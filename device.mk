@@ -9,6 +9,7 @@ TARGET_IS_VAB := true
 # Tablet form factor, but has cellular modem
 TARGET_IS_TABLET := true
 TARGET_SUPPORTS_TELEPHONY := true
+TARGET_TELEPHONY_SINGLE_SIM := true
 TARGET_SUPPORTS_FINGERPRINT := true
 
 # Inherit from sm8250-common

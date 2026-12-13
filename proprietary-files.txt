@@ -432,7 +432,7 @@ vendor/lib64/libgf_ca.so
 vendor/lib64/libgf_hal.so
 vendor/lib64/libgoodixhwfingerprint.so
 
-# GNSS (Qualcomm - provided by sm8250-common proprietary-files-phone.txt)
+# GNSS (Qualcomm - provided by sm8250-common proprietary-files-telephony.txt)
 
 # IPA firmware
 vendor/etc/init/ipa_fws.rc
